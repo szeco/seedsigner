@@ -239,3 +239,27 @@ class ElectrumSeed(Seed):
     @property
     def bip85_supported(self) -> bool:
         return False
+
+
+
+class BIP85GrandchildNotAllowedException(Exception):
+    pass
+
+
+
+class BIP85ChildSeed(Seed):
+    def __init__(self, parent_seed_num: int, child_index: int, num_words: int, **kwargs):
+        self.parent_seed_num = parent_seed_num
+        self.child_index = child_index
+        self.num_words = num_words
+        super().__init__(**kwargs)
+
+
+    @property
+    def bip85_supported(self) -> bool:
+        # Do not allow further BIP-85 child derivation from a BIP-85 child seed
+        return False
+
+
+    def get_bip85_child_mnemonic(self, *args, **kwargs):
+        raise BIP85GrandchildNotAllowedException("Further BIP-85 child derivation is not allowed.")

@@ -439,12 +439,53 @@ class SeedFinalizeScreen(ButtonListScreen):
 
 
 @dataclass
+class SeedBIP85FinalizeScreen(ButtonListScreen):
+    child_fingerprint: str = None
+    bip85_index: int = None
+    is_bottom_list: bool = True
+    button_data: list = None
+
+    def __post_init__(self):
+        self.title = _("BIP-85 Child Seed")
+        super().__post_init__()
+
+        self.child_fingerprint_icontl = IconTextLine(
+            icon_name=SeedSignerIconConstants.FINGERPRINT,
+            icon_color=GUIConstants.INFO_COLOR,
+            icon_size=GUIConstants.ICON_FONT_SIZE + 12,
+            label_text=_("child fingerprint"),
+            value_text=self.child_fingerprint,
+            font_size=GUIConstants.get_body_font_size(),
+            screen_x=GUIConstants.LIST_ITEM_PADDING,
+            screen_y=self.top_nav.height + int((self.buttons[0].screen_y - self.top_nav.height) / 2) - 40
+        )
+        self.components.append(self.child_fingerprint_icontl)
+
+        self.bip85_index_icontl = IconTextLine(
+            icon_name=FontAwesomeIconConstants.INDEX,
+            icon_color=GUIConstants.INFO_COLOR,
+            icon_size=GUIConstants.ICON_FONT_SIZE + 12,
+            label_text=_("BIP-85 Index"),
+            value_text=str(self.bip85_index),
+            font_size=GUIConstants.get_body_font_size(),
+            screen_x=GUIConstants.COMPONENT_PADDING,
+            screen_y=self.top_nav.height + int((self.buttons[0].screen_y - self.top_nav.height) / 2)
+        )
+        self.components.append(self.bip85_index_icontl)
+
+
+
+@dataclass
 class SeedOptionsScreen(ButtonListScreen):
     fingerprint: str = None
+    is_bip85_child_seed: bool = False
 
     def __post_init__(self):
         self.top_nav_icon_name = SeedSignerIconConstants.FINGERPRINT
-        self.top_nav_icon_color = GUIConstants.INFO_COLOR
+        if self.is_bip85_child_seed:
+            self.top_nav_icon_color = GUIConstants.DIRE_WARNING_COLOR
+        else:
+            self.top_nav_icon_color = GUIConstants.INFO_COLOR
         self.title = self.fingerprint
         self.is_button_text_centered = False
         self.is_bottom_list = True

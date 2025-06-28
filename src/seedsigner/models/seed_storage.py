@@ -31,6 +31,15 @@ class SeedStorage:
         return index
 
 
+    def discard_seed(self, seed_num: int):
+        bip85_child_seeds = self.get_bip85_child_seeds(seed_num)
+
+        del self.seeds[seed_num]
+
+        for child_seed in bip85_child_seeds:
+            self.seeds.remove(child_seed)
+
+
     def clear_pending_seed(self):
         self.pending_seed = None
 
@@ -103,3 +112,8 @@ class SeedStorage:
     def discard_pending_mnemonic(self):
         self._pending_mnemonic = []
         self._pending_is_electrum = False
+
+
+    def get_bip85_child_seeds(self, seed_num: int) -> list[BIP85ChildSeed]:
+        """Returns the list of BIP-85 child seeds derived from the specified seed."""
+        return [seed for seed in self.seeds if isinstance(seed, BIP85ChildSeed) and seed.parent_seed_num == seed_num]

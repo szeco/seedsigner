@@ -226,7 +226,7 @@ class Controller(Singleton):
 
     def discard_seed(self, seed_num: int):
         if seed_num < len(self.storage.seeds):
-            del self.storage.seeds[seed_num]
+            self.storage.discard_seed(seed_num)
         else:
             raise Exception(f"There is no seed_num {seed_num}; only {len(self.storage.seeds)} in memory.")
 
