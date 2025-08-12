@@ -1,5 +1,5 @@
 from typing import List
-from seedsigner.models.seed import Seed, ElectrumSeed, InvalidSeedException
+from seedsigner.models.seed import Seed, BIP85ChildSeed, ElectrumSeed, InvalidSeedException
 from seedsigner.models.settings_definition import SettingsConstants
 
 
@@ -25,8 +25,20 @@ class SeedStorage:
         if self.pending_seed in self.seeds:
             index = self.seeds.index(self.pending_seed)
         else:
-            self.seeds.append(self.pending_seed)
-            index = len(self.seeds) - 1
+            if isinstance(self.pending_seed, BIP85ChildSeed):
+                # Insert child seeds adjacent to parent, sorted by child index, then by number of words
+                # Required to list seeds in a presentable order
+                existing_siblings = self.get_bip85_child_seeds(self.pending_seed.parent_seed_num)
+                index = self.pending_seed.parent_seed_num + 1
+                for sibling in existing_siblings:
+                    if (sibling.child_index, sibling.num_words) < (self.pending_seed.child_index, self.pending_seed.num_words):
+                        index += 1
+                    else:
+                        break
+                self.seeds.insert(index, self.pending_seed)
+            else:
+                self.seeds.append(self.pending_seed)
+                index = len(self.seeds) - 1
         self.pending_seed = None
         return index
 

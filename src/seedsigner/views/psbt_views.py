@@ -1,8 +1,9 @@
 from gettext import gettext as _
 
 from seedsigner.models.psbt_parser import PSBTParser
+from seedsigner.models.seed import BIP85ChildSeed
 from seedsigner.models.settings import SettingsConstants
-from seedsigner.gui.components import FontAwesomeIconConstants, SeedSignerIconConstants
+from seedsigner.gui.components import FontAwesomeIconConstants, GUIConstants, SeedSignerIconConstants
 from seedsigner.gui.screens.screen import (RET_CODE__BACK_BUTTON, ButtonListScreen, ButtonOption, WarningScreen, DireWarningScreen, QRDisplayScreen)
 from seedsigner.views.view import BackStackView, MainMenuView, NotYetImplementedView, View, Destination
 
@@ -32,13 +33,15 @@ class PSBTSelectSeedView(View):
         seeds = self.controller.storage.seeds
         button_data = []
         for seed in seeds:
-            button_str = seed.get_fingerprint(self.settings.get_value(SettingsConstants.SETTING__NETWORK))
+            label = seed.get_list_view_label(self.settings.get_value(SettingsConstants.SETTING__NETWORK))
+            icon = seed.list_view_icon
+
             if not PSBTParser.has_matching_input_fingerprint(psbt=self.controller.psbt, seed=seed, network=self.settings.get_value(SettingsConstants.SETTING__NETWORK)):
                 # Doesn't look like this seed can sign the current PSBT
                 # TRANSLATOR_NOTE: Inserts fingerprint w/"?" to indicate that this seed can't sign the current PSBT
-                button_str = _("{} (?)").format(button_str)
+                label = _("{} (?)").format(label)
 
-            button_data.append(ButtonOption(button_str, SeedSignerIconConstants.FINGERPRINT))
+            button_data.append(ButtonOption(label, icon))
 
         button_data.append(self.SCAN_SEED)
         button_data.append(self.TYPE_12WORD)

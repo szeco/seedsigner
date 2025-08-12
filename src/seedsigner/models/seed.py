@@ -6,6 +6,7 @@ import hmac
 from binascii import hexlify
 from embit import bip39, bip32, bip85
 from embit.networks import NETWORKS
+from gettext import gettext as _
 from typing import List
 
 from seedsigner.models.settings import SettingsConstants
@@ -145,6 +146,26 @@ class Seed:
         return True
 
 
+    @property
+    def list_view_icon(self) -> str:
+        """Icon to use when listing in-memory seeds"""
+        from seedsigner.gui.components import SeedSignerIconConstants
+
+        return SeedSignerIconConstants.FINGERPRINT
+
+
+    def get_list_view_label(self, network: str = SettingsConstants.MAINNET) -> str:
+        """
+        Label to use when listing in-memory seeds
+
+        Returns the fingerprint by default.
+
+        Rationale: This function can be overridden in subclasses to provide
+        different labeling behavior (e.g. BIP85ChildSeed could override to include child index)
+        """
+        return self.get_fingerprint(network)
+
+
     def get_fingerprint(self, network: str = SettingsConstants.MAINNET) -> str:
         root = bip32.HDKey.from_seed(self.seed_bytes, version=NETWORKS[SettingsConstants.map_network_to_embit(network)]["xprv"])
         return hexlify(root.child(0).fingerprint).decode('utf-8')
@@ -259,6 +280,24 @@ class BIP85ChildSeed(Seed):
     def bip85_supported(self) -> bool:
         # Do not allow further BIP-85 child derivation from a BIP-85 child seed
         return False
+
+
+    @property
+    def list_view_icon(self) -> str:
+        from seedsigner.gui.components import FontAwesomeIconConstants, GUIConstants
+
+        # Indent the Child Seed Label for a better hierarchical view
+        return " " * (GUIConstants.EDGE_PADDING // 4) + FontAwesomeIconConstants.ARROW_RIGHT
+
+
+    def get_list_view_label(self, *args, **kwargs) -> str:
+        """Add child index along with fingerprint"""
+        fingerprint = super().get_list_view_label(*args, **kwargs)
+
+        # TRANSLATOR_NOTE: Inserts BIP-85 child index and its fingerprint, e.g. "#3: abcd1234"
+        label = _("#{}: {}").format(self.child_index, fingerprint)
+
+        return label
 
 
     def get_bip85_child_mnemonic(self, *args, **kwargs):

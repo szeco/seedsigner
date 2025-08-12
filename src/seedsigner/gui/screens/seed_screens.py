@@ -416,18 +416,24 @@ class SeedMnemonicEntryScreen(BaseTopNavScreen):
 @dataclass
 class SeedFinalizeScreen(ButtonListScreen):
     fingerprint: str = None
+    is_bip85_child_seed: bool = False
     is_bottom_list: bool = True
     button_data: list = None
 
     def __post_init__(self):
         self.show_back_button = False
-        self.title = _("Finalize Seed")
+        if self.is_bip85_child_seed:
+            self.title = _("Finalize Child Seed")
+            icon_color=GUIConstants.DIRE_WARNING_COLOR
+        else:
+            self.title = _("Finalize Seed")
+            icon_color=GUIConstants.INFO_COLOR
         super().__post_init__()
 
         self.fingerprint_icontl = IconTextLine(
             icon_name=SeedSignerIconConstants.FINGERPRINT,
-            icon_color=GUIConstants.INFO_COLOR,
-            icon_size=GUIConstants.ICON_FONT_SIZE + 12,
+            icon_color=icon_color,
+            icon_size=int(GUIConstants.ICON_FONT_SIZE * 1.5),
             label_text=_("fingerprint"),
             value_text=self.fingerprint,
             font_size=GUIConstants.get_body_font_size() + 2,
@@ -452,23 +458,23 @@ class SeedBIP85FinalizeScreen(ButtonListScreen):
         self.child_fingerprint_icontl = IconTextLine(
             icon_name=SeedSignerIconConstants.FINGERPRINT,
             icon_color=GUIConstants.INFO_COLOR,
-            icon_size=GUIConstants.ICON_FONT_SIZE + 12,
+            icon_size=int(GUIConstants.ICON_FONT_SIZE * 1.5),
             label_text=_("child fingerprint"),
             value_text=self.child_fingerprint,
             font_size=GUIConstants.get_body_font_size(),
-            screen_x=GUIConstants.LIST_ITEM_PADDING,
+            screen_x=GUIConstants.EDGE_PADDING // 2,
             screen_y=self.top_nav.height + int((self.buttons[0].screen_y - self.top_nav.height) / 2) - 40
         )
         self.components.append(self.child_fingerprint_icontl)
 
         self.bip85_index_icontl = IconTextLine(
-            icon_name=FontAwesomeIconConstants.INDEX,
+            icon_name=FontAwesomeIconConstants.HASHTAG,
             icon_color=GUIConstants.INFO_COLOR,
-            icon_size=GUIConstants.ICON_FONT_SIZE + 12,
+            icon_size=int(GUIConstants.ICON_FONT_SIZE * 1.5),
             label_text=_("BIP-85 Index"),
             value_text=str(self.bip85_index),
             font_size=GUIConstants.get_body_font_size(),
-            screen_x=GUIConstants.COMPONENT_PADDING,
+            screen_x=GUIConstants.EDGE_PADDING,
             screen_y=self.top_nav.height + int((self.buttons[0].screen_y - self.top_nav.height) / 2)
         )
         self.components.append(self.bip85_index_icontl)
@@ -479,14 +485,16 @@ class SeedBIP85FinalizeScreen(ButtonListScreen):
 class SeedOptionsScreen(ButtonListScreen):
     fingerprint: str = None
     is_bip85_child_seed: bool = False
+    bip85_index: int = None
 
     def __post_init__(self):
-        self.top_nav_icon_name = SeedSignerIconConstants.FINGERPRINT
+        self.top_nav_icon_color = GUIConstants.INFO_COLOR
         if self.is_bip85_child_seed:
-            self.top_nav_icon_color = GUIConstants.DIRE_WARNING_COLOR
+            self.top_nav_icon_name = FontAwesomeIconConstants.HASHTAG
+            self.title = f"{self.bip85_index}: {self.fingerprint}"
         else:
-            self.top_nav_icon_color = GUIConstants.INFO_COLOR
-        self.title = self.fingerprint
+            self.top_nav_icon_name = SeedSignerIconConstants.FINGERPRINT
+            self.title = self.fingerprint
         self.is_button_text_centered = False
         self.is_bottom_list = True
 
