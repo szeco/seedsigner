@@ -496,6 +496,45 @@ class TestSeedFlows(FlowTest):
         assert self.controller.is_screensaver_start_allowed == False
 
 
+    def test_bip85_load_child_flow(self):
+        """
+            Selecting "BIP-85 Child Seed" from the SeedOptionsView should enter the BIP-85 flow and
+            end at the SeedOptionsView of the Child Seed when the load child seed setting is enabled
+        """
+        # Ensure the settings is enabled with loading
+        self.settings.set_value(SettingsConstants.SETTING__BIP85_CHILD_SEEDS, SettingsConstants.BIP85__LOADABLE)
+
+        # Load a finalized Seed into the Controller
+        mnemonic = "blush twice taste dawn feed second opinion lazy thumb play neglect impact".split()
+        self.controller.storage.set_pending_seed(Seed(mnemonic=mnemonic))
+        self.controller.storage.finalize_pending_seed()
+
+        self.run_sequence(
+            initial_destination_view_args=dict(seed_num=0),
+            sequence=[
+                FlowStep(seed_views.SeedOptionsView, button_data_selection=seed_views.SeedOptionsView.BIP85_CHILD_SEED),
+                FlowStep(seed_views.SeedBIP85SelectNumWordsView, button_data_selection=seed_views.SeedBIP85SelectNumWordsView.WORDS_12),
+                FlowStep(seed_views.SeedBIP85SelectChildIndexView, screen_return_value=0),
+                FlowStep(seed_views.SeedBIP85FinalizeView, button_data_selection=seed_views.SeedBIP85FinalizeView.LOAD),
+                FlowStep(seed_views.SeedFinalizeView, button_data_selection=seed_views.SeedFinalizeView.FINALIZE),
+                FlowStep(seed_views.SeedOptionsView),
+            ]
+        )
+
+        # Discarding the parent seed should also discard the child seed
+        # Verify by going to the SeedsMenuView and seeing that no seeds are loaded
+        self.run_sequence(
+            initial_destination_view_args=dict(seed_num=0),
+            sequence=[
+                FlowStep(seed_views.SeedOptionsView, button_data_selection=seed_views.SeedOptionsView.DISCARD),
+                FlowStep(seed_views.SeedDiscardView, button_data_selection=seed_views.SeedDiscardView.DISCARD),
+                FlowStep(MainMenuView, button_data_selection=MainMenuView.SEEDS),
+                FlowStep(seed_views.SeedsMenuView, is_redirect=True),  # When no seeds are loaded it auto-redirects to LoadSeedView
+                FlowStep(seed_views.LoadSeedView),
+            ]
+        )
+
+
 
 class TestMessageSigningFlows(FlowTest):
     MAINNET_DERIVATION_PATH = "m/84h/0h/0h/0/0"
