@@ -43,10 +43,9 @@ class TestSeedStorage(BaseTest):
 
         for parent_idx, child_idx, num_words in children_specs:
             parent_seed = parent_seeds[parent_idx]
-            parent_position = storage.seeds.index(parent_seed)  # Position of 2nd parent might change as we add children
 
             child_seed = BIP85ChildSeed(
-                parent_seed_num=parent_position,
+                parent_seed=parent_seed,
                 child_index=child_idx,
                 num_words=num_words,
                 mnemonic=parent_seed.get_bip85_child_mnemonic(child_idx, num_words).split(),
@@ -90,12 +89,12 @@ class TestSeedStorage(BaseTest):
         # Add child seeds to storage
         for child_index in child_indices:
             child_seed = BIP85ChildSeed(
-                parent_seed_num=0,
+                parent_seed=parent_seed,
                 child_index=child_index,
                 num_words=12,
                 mnemonic=parent_seed.get_bip85_child_mnemonic(child_index, 12).split(),
             )
             storage.seeds.append(child_seed)
 
-        storage.discard_seed(0)
+        storage.discard_seed(parent_seed)
         assert len(storage.seeds) == 1  # Only the second seed should remain

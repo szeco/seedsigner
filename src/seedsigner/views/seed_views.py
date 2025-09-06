@@ -1171,9 +1171,10 @@ class SeedBIP85SelectChildIndexView(View):
             )
 
         child_index = int(ret)
-        child_mnemonic = self.controller.get_seed(self.seed_num).get_bip85_child_mnemonic(child_index, self.num_words, self.settings.get_value(SettingsConstants.SETTING__NETWORK)).split()
+        parent_seed = self.controller.get_seed(self.seed_num)
+        child_mnemonic = parent_seed.get_bip85_child_mnemonic(child_index, self.num_words, self.settings.get_value(SettingsConstants.SETTING__NETWORK)).split()
         child_seed = BIP85ChildSeed(
-                parent_seed_num=self.seed_num,
+                parent_seed=parent_seed,
                 child_index=child_index,
                 num_words=self.num_words,
                 mnemonic=child_mnemonic,
@@ -1246,7 +1247,7 @@ class SeedBIP85FinalizeView(View):
 
         if selected_menu_num == RET_CODE__BACK_BUTTON or button_data[selected_menu_num] == self.DONE:
             self.controller.storage.clear_pending_seed()
-            return Destination(SeedOptionsView, view_args=dict(seed_num=self.seed.parent_seed_num), clear_history=True)
+            return Destination(SeedOptionsView, view_args=dict(seed_num=self.controller.storage.seeds.index(self.seed.parent_seed)), clear_history=True)
 
         if button_data[selected_menu_num] == self.VIEW_MNEMONIC:
             return Destination(SeedWordsWarningView, view_args=dict(seed_num=None))

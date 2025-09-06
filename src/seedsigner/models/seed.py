@@ -269,8 +269,8 @@ class BIP85GrandchildNotAllowedException(Exception):
 
 
 class BIP85ChildSeed(Seed):
-    def __init__(self, parent_seed_num: int, child_index: int, num_words: int, **kwargs):
-        self.parent_seed_num = parent_seed_num
+    def __init__(self, parent_seed: Seed, child_index: int, num_words: int, **kwargs):
+        self.parent_seed = parent_seed
         self.child_index = child_index
         self.num_words = num_words
         super().__init__(**kwargs)

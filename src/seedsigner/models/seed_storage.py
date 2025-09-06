@@ -28,8 +28,8 @@ class SeedStorage:
             if isinstance(self.pending_seed, BIP85ChildSeed):
                 # Insert child seeds adjacent to parent, sorted by child index, then by number of words
                 # Required to list seeds in a presentable order
-                existing_siblings = self.get_bip85_child_seeds(self.pending_seed.parent_seed_num)
-                index = self.pending_seed.parent_seed_num + 1
+                existing_siblings = self.get_bip85_child_seeds(self.pending_seed.parent_seed)
+                index = self.seeds.index(self.pending_seed.parent_seed) + 1
                 for sibling in existing_siblings:
                     if (sibling.child_index, sibling.num_words) < (self.pending_seed.child_index, self.pending_seed.num_words):
                         index += 1
@@ -43,10 +43,10 @@ class SeedStorage:
         return index
 
 
-    def discard_seed(self, seed_num: int):
-        bip85_child_seeds = self.get_bip85_child_seeds(seed_num)
+    def discard_seed(self, seed: Seed):
+        bip85_child_seeds = self.get_bip85_child_seeds(seed)
 
-        del self.seeds[seed_num]
+        self.seeds.remove(seed)
 
         for child_seed in bip85_child_seeds:
             self.seeds.remove(child_seed)
@@ -126,6 +126,6 @@ class SeedStorage:
         self._pending_is_electrum = False
 
 
-    def get_bip85_child_seeds(self, seed_num: int) -> list[BIP85ChildSeed]:
+    def get_bip85_child_seeds(self, parent_seed: Seed) -> list[BIP85ChildSeed]:
         """Returns the list of BIP-85 child seeds derived from the specified seed."""
-        return [seed for seed in self.seeds if isinstance(seed, BIP85ChildSeed) and seed.parent_seed_num == seed_num]
+        return [seed for seed in self.seeds if isinstance(seed, BIP85ChildSeed) and seed.parent_seed == parent_seed]
