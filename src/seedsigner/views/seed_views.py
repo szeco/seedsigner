@@ -463,7 +463,7 @@ class SeedDiscardView(View):
         self.has_bip85_child_seeds = False
         if self.seed_num is not None:
             self.seed = self.controller.get_seed(self.seed_num)
-            self.has_bip85_child_seeds = len(self.controller.storage.get_bip85_child_seeds(self.seed_num)) > 0
+            self.has_bip85_child_seeds = len(self.controller.storage.get_bip85_child_seeds(self.seed)) > 0
         else:
             self.seed = self.controller.storage.pending_seed
 
@@ -1443,6 +1443,8 @@ class SeedWordsBackupTestSuccessView(View):
         if self.seed_num is not None:
             return Destination(SeedOptionsView, view_args=dict(seed_num=self.seed_num), clear_history=True)
         else:
+            if isinstance(self.controller.storage.get_pending_seed(), BIP85ChildSeed):
+                return Destination(SeedBIP85FinalizeView)
             return Destination(SeedFinalizeView)
 
 

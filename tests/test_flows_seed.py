@@ -8,7 +8,7 @@ from base import FlowTestInvalidButtonDataSelectionException
 
 from seedsigner.gui.screens.screen import RET_CODE__BACK_BUTTON, ButtonOption
 from seedsigner.models.settings import Settings, SettingsConstants
-from seedsigner.models.seed import ElectrumSeed, Seed
+from seedsigner.models.seed import BIP85ChildSeed, ElectrumSeed, Seed
 from seedsigner.views.view import MainMenuView, OptionDisabledView, View, NetworkMismatchErrorView
 from seedsigner.views import seed_views, scan_views, settings_views
 
@@ -19,6 +19,20 @@ def load_seed_into_decoder(view: scan_views.ScanView):
 
 
 class TestSeedFlows(FlowTest):
+    def teardown_method(self):
+        if hasattr(self, "_shuffle_patcher") and self._shuffle_patcher:
+            self._shuffle_patcher.stop()
+            self._shuffle_patcher = None
+        super().teardown_method()
+
+
+    def inject_backup_test_success(self, view: seed_views.SeedWordsBackupTestView):
+        # Keep the real word at index 0 so the mocked screen can deterministically pick it.
+        self._shuffle_patcher = patch("random.shuffle", lambda values: None)
+        self._shuffle_patcher.start()
+        view.cur_index = 0
+        view.confirmed_list = list(range(1, len(view.mnemonic_list)))
+
 
     def test_scan_seedqr_flow(self):
         """
@@ -420,6 +434,30 @@ class TestSeedFlows(FlowTest):
         )
 
 
+    def test_discard_seed_view_detects_bip85_children(self):
+        """
+            The discard confirmation should detect when a parent seed has BIP-85 children
+            so the warning text can mention that descendants will also be discarded.
+        """
+        mnemonic = "blush twice taste dawn feed second opinion lazy thumb play neglect impact".split()
+        parent_seed = Seed(mnemonic=mnemonic)
+        self.controller.storage.set_pending_seed(parent_seed)
+        self.controller.storage.finalize_pending_seed()
+
+        child_seed = BIP85ChildSeed(
+            parent_seed=parent_seed,
+            child_index=0,
+            num_words=12,
+            mnemonic=parent_seed.get_bip85_child_mnemonic(0, 12).split(),
+        )
+        self.controller.storage.set_pending_seed(child_seed)
+        self.controller.storage.finalize_pending_seed()
+
+        discard_view = seed_views.SeedDiscardView(seed_num=0)
+
+        assert discard_view.has_bip85_child_seeds is True
+
+
     @patch("seedsigner.gui.screens.seed_screens.SeedTranscribeSeedQRZoomedInScreen", autospec=True)
     def test_transcribe_seedqr_and_verify(self, mock_zoomed_in_screen: Callable):
         """
@@ -533,6 +571,39 @@ class TestSeedFlows(FlowTest):
                 FlowStep(seed_views.LoadSeedView),
             ]
         )
+
+
+    def test_bip85_view_only_child_flow_stays_unloaded_after_verification(self):
+        """
+            In view-only mode, successfully verifying a child mnemonic should return to the
+            BIP-85 child finalize view instead of allowing the child seed to be finalized.
+        """
+        self.settings.set_value(SettingsConstants.SETTING__BIP85_CHILD_SEEDS, SettingsConstants.BIP85__VIEW_ONLY)
+
+        mnemonic = "blush twice taste dawn feed second opinion lazy thumb play neglect impact".split()
+        self.controller.storage.set_pending_seed(Seed(mnemonic=mnemonic))
+        self.controller.storage.finalize_pending_seed()
+
+        self.run_sequence(
+            initial_destination_view_args=dict(seed_num=0),
+            sequence=[
+                FlowStep(seed_views.SeedOptionsView, button_data_selection=seed_views.SeedOptionsView.BIP85_CHILD_SEED),
+                FlowStep(seed_views.SeedBIP85SelectNumWordsView, button_data_selection=seed_views.SeedBIP85SelectNumWordsView.WORDS_12),
+                FlowStep(seed_views.SeedBIP85SelectChildIndexView, screen_return_value=0),
+                FlowStep(seed_views.SeedBIP85FinalizeView, button_data_selection=seed_views.SeedBIP85FinalizeView.VIEW_MNEMONIC),
+                FlowStep(seed_views.SeedWordsWarningView, screen_return_value=0),
+                FlowStep(seed_views.SeedWordsView, button_data_selection=seed_views.SeedWordsView.NEXT),
+                FlowStep(seed_views.SeedWordsView, button_data_selection=seed_views.SeedWordsView.NEXT),
+                FlowStep(seed_views.SeedWordsView, button_data_selection=seed_views.SeedWordsView.NEXT),
+                FlowStep(seed_views.SeedWordsBackupTestPromptView, button_data_selection=seed_views.SeedWordsBackupTestPromptView.VERIFY),
+                FlowStep(seed_views.SeedWordsBackupTestView, before_run=self.inject_backup_test_success, screen_return_value=0),
+                FlowStep(seed_views.SeedWordsBackupTestSuccessView),
+                FlowStep(seed_views.SeedBIP85FinalizeView),
+            ]
+        )
+
+        assert len(self.controller.storage.seeds) == 1
+        assert isinstance(self.controller.storage.get_pending_seed(), BIP85ChildSeed)
 
 
 
@@ -789,5 +860,3 @@ class TestMessageSigningFlows(FlowTest):
 
         self.settings.set_value(SettingsConstants.SETTING__NETWORK, SettingsConstants.MAINNET)
         expect_unsupported_derivation(self.load_custom_derivation_into_decoder)
-
-
